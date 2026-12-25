@@ -25,7 +25,7 @@
 # is manifest-driven at runtime, so one EFI handles every install
 # profile.
 #
-# Usage: scripts/build.sh [--auto] [--debug] [--verbose] [--no-recovery] [--no-host]
+# Usage: scripts/build.sh [--auto] [--debug] [--verbose] [--nx809j-experimental] [--no-recovery] [--no-host]
 #
 # Outputs:
 #   dist/gbl-chainload[-suffix].efi   (firmware; suffix from --auto/--debug/--verbose)
@@ -39,6 +39,7 @@ cd "$REPO_ROOT"
 AUTO=0
 DEBUG=0
 VERBOSE=0
+NX809J_EXPERIMENTAL=0
 DO_RECOVERY=1
 DO_HOST=1
 
@@ -47,11 +48,12 @@ while [[ $# -gt 0 ]]; do
     --auto)         AUTO=1;          shift ;;
     --debug)        DEBUG=1;         shift ;;
     --verbose)      VERBOSE=1;       shift ;;
+    --nx809j-experimental) NX809J_EXPERIMENTAL=1; shift ;;
     --no-recovery)  DO_RECOVERY=0;   shift ;;
     --no-host)      DO_HOST=0;       shift ;;
     -h|--help)
       cat <<EOF
-Usage: $0 [--auto] [--debug] [--verbose] [--no-recovery] [--no-host]
+Usage: $0 [--auto] [--debug] [--verbose] [--nx809j-experimental] [--no-recovery] [--no-host]
 
 Orchestrates the full four-phase gbl-chainload build:
 
@@ -76,6 +78,7 @@ done
 # getvar gbl-chainload_build — scripts can identify what's running on device
 # without parsing the binary or filename.
 SUFFIX=""
+if [[ $NX809J_EXPERIMENTAL -eq 1 ]]; then SUFFIX+="-nx809j-experimental"; fi
 if [[ $AUTO    -eq 1 ]]; then SUFFIX+="-auto";    fi
 if [[ $DEBUG   -eq 1 ]]; then SUFFIX+="-debug";   fi
 if [[ $VERBOSE -eq 1 ]]; then SUFFIX+="-verbose"; fi
@@ -136,6 +139,7 @@ echo "==> [1/4 + 2/4] Building firmware staticlibs + $ARTIFACT (auto=$AUTO debug
   -e GBL_AUTO="$AUTO" \
   -e GBL_DEBUG="$DEBUG" \
   -e GBL_VERBOSE="$VERBOSE" \
+  -e GBL_NX809J_EXPERIMENTAL="$NX809J_EXPERIMENTAL" \
   -e GBL_BUILD_NAME="$BUILD_NAME" \
   -e GBL_CHAINLOAD_VERSION="$GBL_CHAINLOAD_VERSION" \
   "$IMAGE_TAG" \

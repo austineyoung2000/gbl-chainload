@@ -18,6 +18,7 @@
 #include <Protocol/BlockIo.h>
 
 #include "HookCommon.h"
+#include "Nx809jBlockIoPolicy.h"
 
 #define BLOCK_IO_HOOK_MAX_RECORDS  192u
 #define OPLUS_RESERVE1_TOKEN_LASTBLOCK_DELTA  0x3A5ULL
@@ -324,6 +325,8 @@ InstallBlockIoHook (VOID)
   EFI_BLOCK_IO_PROTOCOL *BlockIo;
   UINTN                  Installed;
   UINTN                  ReserveInstalled;
+  UINTN                  ReserveSeen;
+  UINTN                  EfispInstalled;
   UINTN                  Pass;
   BOOLEAN                IsReserve;
 
@@ -331,6 +334,8 @@ InstallBlockIoHook (VOID)
   HandleCount = 0;
   Installed   = 0;
   ReserveInstalled = 0;
+  ReserveSeen = 0;
+  EfispInstalled = 0;
 
   Status = gBS->LocateHandleBuffer (ByProtocol, &gEfiBlockIoProtocolGuid,
                                     NULL, &HandleCount, &Handles);
@@ -351,6 +356,9 @@ InstallBlockIoHook (VOID)
       }
 
       IsReserve = IsOplusReservePartitionName (PartEntry->PartitionName);
+      if (Pass == 0 && IsReserve) {
+        ReserveSeen++;
+      }
       if ((Pass == 0 && !IsReserve) || (Pass == 1 && IsReserve)) {
         continue;
       }
@@ -396,18 +404,29 @@ InstallBlockIoHook (VOID)
       if (IsReserve) {
         ReserveInstalled++;
       }
+      if (gBlockIoRecords[gBlockIoRecordCount].IsEfisp) {
+        EfispInstalled++;
+      }
       gBlockIoRecordCount++;
       Installed++;
     }
 
     if (Pass == 0 && ReserveInstalled == 0) {
-      gBS->FreePool (Handles);
-      DEBUG ((DEBUG_ERROR, "BlockIoHook: no oplus/oppo reserve1 BlockIo slot installed\n"));
-      return EFI_NOT_FOUND;
+      if (!GblAllowAbsentReserve(GBL_NX809J_EXPERIMENTAL, ReserveSeen)) {
+        gBS->FreePool (Handles);
+        DEBUG ((DEBUG_ERROR, "BlockIoHook: no oplus/oppo reserve1 BlockIo slot installed\n"));
+        return EFI_NOT_FOUND;
+      }
+      GBL_INFO ("BlockIoHook: NX809J experimental: no Oppo reserve partition reported; continuing scan\n");
     }
   }
 
   gBS->FreePool (Handles);
+
+  if (GBL_NX809J_EXPERIMENTAL && !GblBlockIoComplete(1, Installed, EfispInstalled)) {
+    DEBUG ((DEBUG_ERROR, "BlockIoHook: missing required partition/EFISP hook\n"));
+    return EFI_NOT_FOUND;
+  }
 
   if (Installed == 0) {
     DEBUG ((DEBUG_ERROR, "BlockIoHook: no partition BlockIo slots installed\n"));

@@ -27,6 +27,7 @@
   ScmHook.c
   SpssHook.c
   BlockIoHook.c
+  Nx809jBlockIoPolicy.h
 
 [Packages]
   MdePkg/MdePkg.dec

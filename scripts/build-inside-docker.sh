@@ -18,6 +18,7 @@ ARCH="${ARCH:-AARCH64}"
 GBL_AUTO="${GBL_AUTO:-0}"
 GBL_DEBUG="${GBL_DEBUG:-0}"
 GBL_VERBOSE="${GBL_VERBOSE:-0}"
+GBL_NX809J_EXPERIMENTAL="${GBL_NX809J_EXPERIMENTAL:-0}"
 
 if [[ -z "${GBL_CHAINLOAD_VERSION:-}" ]]; then
   echo "error: GBL_CHAINLOAD_VERSION not set (must come from host VERSION file)" >&2
@@ -30,6 +31,7 @@ fi
 # (display), and LogFsLib (banner).
 if [[ -z "${GBL_BUILD_NAME:-}" ]]; then
   GBL_BUILD_NAME_SUFFIX=""
+  if [[ $GBL_NX809J_EXPERIMENTAL -eq 1 ]]; then GBL_BUILD_NAME_SUFFIX+="-nx809j-experimental"; fi
   if [[ $GBL_AUTO    -eq 1 ]]; then GBL_BUILD_NAME_SUFFIX+="-auto";    fi
   if [[ $GBL_DEBUG   -eq 1 ]]; then GBL_BUILD_NAME_SUFFIX+="-debug";   fi
   if [[ $GBL_VERBOSE -eq 1 ]]; then GBL_BUILD_NAME_SUFFIX+="-verbose"; fi
@@ -115,6 +117,7 @@ build \
   -D GBL_AUTO="$GBL_AUTO" \
   -D GBL_DEBUG="$GBL_DEBUG" \
   -D GBL_VERBOSE="$GBL_VERBOSE" \
+  -D GBL_NX809J_EXPERIMENTAL="$GBL_NX809J_EXPERIMENTAL" \
   -D GBL_BUILD_NAME="$GBL_BUILD_NAME" \
   -D GBL_CHAINLOAD_VERSION="$GBL_CHAINLOAD_VERSION"
 
