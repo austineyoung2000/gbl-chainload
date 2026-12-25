@@ -1,4 +1,8 @@
-# gbl-chainload
+# gbl-chainload — NX809J port
+
+**Experimental hardware-validated RedMagic 11 Pro port.** Based on upstream 1vivy/gbl-chainload v2.3.4; original authors retain credit and BSD-3-Clause license. NX809J adaptation and real-device testing by Austin Young (EliteDarkKaiser).
+
+[Build the EFI, assemble the Orange State image, install safely and review hardware validation](NX809J-EXPERIMENTAL.md). The original upstream information remains below.
 
 EFI System Partition (EFISP) chainloader for OnePlus/Oppo devices using Qualcomm's GBL/EFISP load mechanism. Patches the active-slot ABL in memory, installs targeted protocol hooks, and hands off to the patched ABL.
 
@@ -16,14 +20,16 @@ Mode-1 supports the "stock recovery + custom system" use case by default. Custom
 - **mode-1** — protocol-hook fakelock. ABL sees locked DeviceInfo and builds KM SET_ROT/SET_BOOT_STATE off that view.
 - **mode-2** — TA-payload spoof at QSEE/SPSS boundaries (custom-ROM mode); ABL stays honest; per-OTA typed-struct profile injected via `GblPayloadLib`.
 
-## Build
+## Build (NX809J)
 
 ```bash
-./scripts/build.sh --mode 0               # unlocked observation + preservation baseline
-./scripts/build.sh --mode 1               # fakelock production silent
-./scripts/build.sh --mode 1 --auto --debug --verbose   # fakelock dev capture
-./scripts/build.sh --mode 2               # TA-payload spoof (custom-ROM mode)
+git submodule update --init --recursive
+bash tests/host/095_nx809j_blockio_policy.sh
+./scripts/build.sh --nx809j --no-recovery --no-host
+python3 scripts/package-nx809j.py --efi dist/gbl-chainload-nx809j.efi --template /path/to/working-orange-state.img --out NX809J-OrangeState-2.3.4.img
 ```
+
+Requires Linux, Git, Docker, Python 3 and a known working NX809J Orange State template. To reproduce the tested experimental build label, use `--nx809j-experimental` and the corresponding output EFI. The manifest, not the build flag, determines the runtime mode. Do not flash the standalone EFI. See the [complete installation and build guide](NX809J-EXPERIMENTAL.md).
 
 ## Logging
 
